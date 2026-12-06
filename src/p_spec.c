@@ -2576,7 +2576,16 @@ static void P_ProcessLineSpecial(line_t *line, mobj_t *mo, sector_t *callsec)
 				// If titlemap, set the camera ref for title's thinker
 				// This is not revoked until overwritten; awayviewtics is ignored
 				if (titlemapinaction)
+				{
+					if (titlemapcameraref != altview)
+					{
+						// Why do I have to run this twice to reset the skybox's interpolation in OpenGL???
+						R_ResetViewInterpolation(0);
+						R_ResetViewInterpolation(0);
+						camera.reset = true;
+					}
 					titlemapcameraref = altview;
+				}
 				else if (!mo->player->awayviewtics || mo->player->awayviewmobj != altview) {
 					P_SetTarget(&mo->player->awayviewmobj, altview);
 
@@ -4555,7 +4564,8 @@ static void P_ProcessExitSector(player_t *player, mtag_t sectag)
 		{
 			if (lines[lineindex].stringargs[1])
 			{
-				nextmapoverride = (INT16)(G_GetMapNumber(lines[lineindex].stringargs[1]));
+
+				nextmapoverride = (INT16)(G_GetNextMapNumber(lines[lineindex].stringargs[1]));
 				usecompat = false;
 			}
 			else
@@ -4574,7 +4584,7 @@ static void P_ProcessExitSector(player_t *player, mtag_t sectag)
 		{
 			if (lines[lineindex].stringargs[0])
 			{
-				nextmapoverride = (INT16)(G_GetMapNumber(lines[lineindex].stringargs[0]));
+				nextmapoverride = (INT16)(G_GetNextMapNumber(lines[lineindex].stringargs[0]));
 				usecompat = false;
 			}
 			else
