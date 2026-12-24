@@ -132,6 +132,8 @@ extern consvar_t cv_secbright;
 
 extern consvar_t cv_flashes;
 extern consvar_t cv_servermusic;
+extern consvar_t cv_photosensitive;
+extern consvar_t cv_quakes;
 
 extern boolean r_renderwalls;
 extern boolean r_renderfloors;

@@ -968,7 +968,12 @@ INT32 R_GetTranslationIndexForThing(mobj_t *mobj, skincolornum_t color)
 	if (R_ThingIsFlashing(mobj)) // Bosses "flash"
 	{
 		if (mobj->type == MT_CYBRAKDEMON || mobj->colorized)
-			return TC_ALLWHITE;
+		{
+			if (cv_photosensitive.value)
+				return TC_BOSS;
+			else
+				return TC_ALLWHITE;
+		}
 		else if (mobj->type == MT_METALSONIC_BATTLE)
 			return TC_METALSONIC;
 		else
@@ -1339,7 +1344,7 @@ static void R_SplitSprite(vissprite_t *sprite)
 		newsprite->cut |= SC_TOP;
 		if (!(sector->lightlist[i].caster->fofflags & FOF_NOSHADE))
 		{
-			lightnum = max(*sector->lightlist[i].lightlevel, cv_secbright.value) >> LIGHTSEGSHIFT;
+			lightnum = max(*sector->lightlist[i].locallightlevel, cv_secbright.value) >> LIGHTSEGSHIFT;
 
 			if (lightnum < 0)
 				spritelights = scalelight[0];
@@ -1423,7 +1428,7 @@ fixed_t R_GetShadowZ(mobj_t *thing, pslope_t **shadowslope)
 		if (sector->ffloors)
 			for (rover = sector->ffloors; rover; rover = rover->next)
 			{
-				if (!(rover->fofflags & FOF_EXISTS) || !(rover->fofflags & FOF_RENDERPLANES) || (rover->alpha < 90 && !(rover->fofflags & FOF_SWIMMABLE)))
+				if (!(rover->fofflags & FOF_EXISTS) || !(rover->fofflags & FOF_RENDERPLANES) || (rover->localalpha < 90 && !(rover->fofflags & FOF_SWIMMABLE)))
 					continue;
 
 				z = isflipped ? P_GetFFloorBottomZAt(rover, interp.x, interp.y) : P_GetFFloorTopZAt(rover, interp.x, interp.y);
@@ -2258,6 +2263,9 @@ static void R_ProjectSprite(mobj_t *thing)
 	else
 		trans = 0;
 
+	if (cv_photosensitive.value && R_ThingIsPhotosensitive(oldthing))
+		trans = R_GetThingTransTable(FRACUNIT/3, trans);
+
 	if ((oldthing->flags2 & MF2_LINKDRAW) && oldthing->tracer)
 		trans = R_GetThingTransTable(oldthing->tracer->alpha, trans);
 	else
@@ -2360,7 +2368,7 @@ static void R_ProjectSprite(mobj_t *thing)
 	{
 		light = P_GetSectorLightNumAt(thing->subsector->sector, interp.x, interp.y, splat ? gz : gzt);
 
-		INT32 lightnum = max(*thing->subsector->sector->lightlist[light].lightlevel, cv_secbright.value) >> LIGHTSEGSHIFT;
+		INT32 lightnum = max(*thing->subsector->sector->lightlist[light].locallightlevel, cv_secbright.value) >> LIGHTSEGSHIFT;
 		if (lightnum < 0)
 			spritelights = scalelight[0];
 		else if (lightnum >= LIGHTLEVELS)
@@ -2757,7 +2765,7 @@ void R_AddSprites(sector_t *sec, INT32 lightlevel)
 
 	if (!sec->numlights)
 	{
-		if (sec->heightsec == -1) lightlevel = sec->lightlevel;
+		if (sec->heightsec == -1) lightlevel = sec->locallightlevel;
 
 		lightnum = max(lightlevel, cv_secbright.value) >> LIGHTSEGSHIFT;
 
@@ -3818,7 +3826,12 @@ boolean R_ThingIsFlashing(mobj_t *thing)
 	if (thing == NULL)
 		return false;
 
-	return (thing->flags & (MF_ENEMY|MF_BOSS)) && (thing->flags2 & MF2_FRET) && !(thing->flags & MF_GRENADEBOUNCE) && (leveltime & 1);
+	return (thing->flags & (MF_ENEMY|MF_BOSS)) && (thing->flags2 & MF2_FRET) && !(thing->flags & MF_GRENADEBOUNCE) && (cv_photosensitive.value || leveltime & 1);
+}
+
+boolean R_ThingIsPhotosensitive(mobj_t *thing)
+{
+	return ((thing->frame & FF_PHOTOSENSITIVE) || (thing->renderflags & RF_PHOTOSENSITIVE));
 }
 
 // Offsets MT_OVERLAY towards the camera at render-time - Works in splitscreen!
